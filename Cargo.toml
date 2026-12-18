@@ -1,0 +1,15 @@
+[package]
+name = "steam-recent"
+version = "0.1.0"
+edition = "2021"
+description = "OpenDeck action that shows and launches recently played Steam games"
+license = "MIT"
+
+[dependencies]
+base64 = "0.22"
+env_logger = "0.11"
+log = "0.4"
+openaction = "2.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "time"] }

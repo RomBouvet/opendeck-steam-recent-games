@@ -1,0 +1,47 @@
+html,
+body {
+	margin: 0;
+	background: #2d2d2d;
+	color: #9a9a9a;
+	font-family: system-ui, sans-serif;
+	font-size: 9pt;
+}
+
+.sdpi-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+}
+
+.sdpi-item.top {
+	align-items: flex-start;
+}
+
+.sdpi-item-label {
+	width: 72px;
+	flex: none;
+}
+
+input.sdpi-item-value,
+textarea.sdpi-item-value {
+	flex: 1;
+	min-width: 0;
+	background: #3d3d3d;
+	color: #d8d8d8;
+	border: 1px solid #303030;
+	font-family: monospace;
+	font-size: 10pt;
+	padding: 4px;
+}
+
+textarea.sdpi-item-value {
+	min-height: 72px;
+	resize: vertical;
+}
+
+p {
+	margin: 8px 0;
+	padding: 0 12px;
+	line-height: 1.35;
+}

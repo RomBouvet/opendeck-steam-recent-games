@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>
+			let updateSlot = () => {};
+			let updateIgnore = () => {};
+
+			function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
+				const websocket = new WebSocket("ws://127.0.0.1:" + inPort);
+				inActionInfo = JSON.parse(inActionInfo);
+				const slot = document.getElementById("slot");
+				const ignore = document.getElementById("ignore");
+				const saved = inActionInfo.payload.settings.slot;
+				slot.value = saved > 0 ? saved : "";
+
+				websocket.onopen = () => {
+					websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inPropertyInspectorUUID }));
+					websocket.send(
+						JSON.stringify({
+							event: "sendToPlugin",
+							context: inActionInfo.context,
+							payload: { request: "load" },
+						}),
+					);
+				};
+
+				websocket.onmessage = (event) => {
+					const data = JSON.parse(event.data);
+					if (data.event === "didReceiveSettings" && data.payload && data.payload.settings) {
+						const next = data.payload.settings.slot;
+						if (next > 0 && document.activeElement !== slot) slot.value = next;
+					}
+					if (data.event === "sendToPropertyInspector" && data.payload && document.activeElement !== ignore) {
+						if (typeof data.payload.ignore === "string") ignore.value = data.payload.ignore;
+						if (data.payload.slot > 0 && !slot.value) slot.value = data.payload.slot;
+					}
+				};
+
+				updateSlot = () => {
+					websocket.send(
+						JSON.stringify({
+							event: "setSettings",
+							context: inActionInfo.context,
+							payload: { slot: Number(slot.value) || 0 },
+						}),
+					);
+				};
+
+				let timer = 0;
+				updateIgnore = () => {
+					window.clearTimeout(timer);
+					timer = window.setTimeout(() => {
+						websocket.send(
+							JSON.stringify({
+								event: "sendToPlugin",
+								context: inActionInfo.context,
+								payload: { ignore: ignore.value },
+							}),
+						);
+					}, 400);
+				};
+			}
+		</script>
+		<link rel="stylesheet" href="sdpi.css" />
+	</head>
+	<body>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Position</div>
+			<input id="slot" type="number" min="1" oninput="updateSlot()" class="sdpi-item-value" />
+		</div>
+		<div class="sdpi-item top">
+			<div class="sdpi-item-label">Ignore</div>
+			<textarea id="ignore" oninput="updateIgnore()" class="sdpi-item-value" placeholder="Deadlock"></textarea>
+		</div>
+		<p>
+			Position 1 is the most recently played game. Ignore is shared: one full game name or app id per line. The name must
+			match exactly, so Darkest Dungeon leaves Darkest Dungeon II visible. ®, ™ and © in the Steam name are ignored. A PNG or JPEG named exactly like the game, in
+			~/.config/opendeck/steam-banners/, replaces the title with that image.
+		</p>
+	</body>
+</html>

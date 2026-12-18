@@ -1,0 +1,26 @@
+{
+	"Name": "Steam Recent",
+	"Description": "Show and launch recently played Steam games, with a shared ignore list",
+	"Author": "rb",
+	"Version": "0.1.0",
+	"CodePaths": {
+		"x86_64-unknown-linux-gnu": "bin/steam-recent"
+	},
+	"CodePathLin": "bin/steam-recent",
+	"Icon": "icons/recent",
+	"Category": "Custom",
+	"CategoryIcon": "icons/recent",
+	"OS": [{ "Platform": "linux" }],
+	"Actions": [
+		{
+			"Icon": "icons/recent",
+			"Name": "Recent Game",
+			"States": [{ "Image": "icons/recent" }],
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"Tooltip": "Launch one of the most recently played Steam games",
+			"UUID": "me.rb.steamrecent.recent",
+			"PropertyInspectorPath": "propertyInspector/recent.html"
+		}
+	]
+}
