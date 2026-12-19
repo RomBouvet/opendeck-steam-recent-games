@@ -75,7 +75,7 @@
 		<p>
 			Position 1 is the most recently played game. Ignore is shared: one full game name or app id per line. The name must
 			match exactly, so Darkest Dungeon leaves Darkest Dungeon II visible. ®, ™ and © in the Steam name are ignored. A PNG or JPEG named exactly like the game, in
-			~/.config/opendeck/steam-banners/, replaces the title with that image.
+			~/.config/opendeck/steam-banners/, replaces the title with that image. If the folder exists and the game has no image, a SteamGridDB key in ~/.config/opendeck/steamgriddb.key lets the plugin save the best-rated PNG grid, cropped to a square. A grid that is mostly black is skipped for the next one.
 		</p>
 	</body>
 </html>

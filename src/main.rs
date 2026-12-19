@@ -1,3 +1,4 @@
+mod art;
 mod steam;
 
 use std::collections::HashMap;
@@ -166,7 +167,7 @@ async fn send_inspector(instance: &Instance, slot: u32) -> OpenActionResult<()> 
 		.await
 }
 
-async fn refresh_all() {
+pub(crate) async fn refresh_all() {
 	let games = match steam::recent_games() {
 		Ok(games) => games,
 		Err(err) => {
@@ -186,23 +187,39 @@ async fn refresh_all() {
 		if let Some(bound) = lock(&BOUNDS).get_mut(&id) {
 			bound.appid = appid;
 		}
+		if let Some(game) = game {
+			if steam::find_banner(&game.name).is_none() {
+				art::ensure_banner(game.clone());
+			}
+		}
 		let banner = game.and_then(|game| steam::find_banner(&game.name));
-		let image_key = banner.as_ref().and_then(|path| image_key(path));
+		let downloading = banner.is_none() && game.is_some_and(|game| art::is_downloading(game.appid));
+		let image_key = if downloading {
+			Some("download".to_owned())
+		} else {
+			banner.as_ref().and_then(|path| image_key(path))
+		};
 		let fallback_title = game.map(|game| clip(&game.name)).unwrap_or_else(|| "—".to_owned());
 		let previous = lock(&SHOWN).get(&id).cloned();
-		if previous.as_ref().is_some_and(|shown| {
-			shown.image_key == image_key && (image_key.is_some() || shown.title == fallback_title)
-		}) {
+		let title = if image_key.is_some() && !downloading {
+			String::new()
+		} else {
+			fallback_title.clone()
+		};
+		if previous.as_ref().is_some_and(|shown| shown.title == title && shown.image_key == image_key) {
 			continue;
 		}
-		let url = banner.as_ref().and_then(|path| data_url(path));
-		let title = if url.is_some() { String::new() } else { fallback_title };
+		let url = if downloading {
+			Some(download_icon_url())
+		} else {
+			banner.as_ref().and_then(|path| data_url(path))
+		};
 		if let Some(url) = url {
 			if let Err(err) = instance.set_image(Some(url), None::<u16>).await {
 				log::warn!("set_image: {err}");
 				continue;
 			}
-			if let Err(err) = instance.set_title(Some(String::new()), None::<u16>).await {
+			if let Err(err) = instance.set_title(Some(title.clone()), None::<u16>).await {
 				log::warn!("set_title: {err}");
 				continue;
 			}
@@ -211,7 +228,7 @@ async fn refresh_all() {
 				log::warn!("set_title: {err}");
 				continue;
 			}
-			if previous.as_ref().is_some_and(|shown| shown.title.is_empty()) {
+			if previous.as_ref().is_some_and(|shown| shown.image_key.is_some()) {
 				if let Err(err) = instance.set_image(None::<String>, None::<u16>).await {
 					log::warn!("set_image: {err}");
 					continue;
@@ -226,6 +243,17 @@ fn image_key(path: &std::path::Path) -> Option<String> {
 	let meta = std::fs::metadata(path).ok()?;
 	let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
 	Some(format!("{}:{modified}:{}", path.display(), meta.len()))
+}
+
+fn download_icon_url() -> String {
+	static URL: LazyLock<String> = LazyLock::new(|| {
+		let bytes = include_bytes!("../me.rb.steamrecent.sdPlugin/icons/download.png");
+		format!(
+			"data:image/png;base64,{}",
+			base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes)
+		)
+	});
+	URL.clone()
 }
 
 fn data_url(path: &std::path::Path) -> Option<String> {
